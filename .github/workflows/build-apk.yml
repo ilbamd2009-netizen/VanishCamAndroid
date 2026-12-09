@@ -2,19 +2,6 @@ name: Build VanishCam APK
 
 on:
   push:
-    paths:
-      - '**/gradlew'
-      - '**/*.gradle'
-      - '**/*.gradle.kts'
-      - '**/*.kt'
-      - '**/*.xml'
-      - '**/*.properties'
-      - '**/*.png'
-      - '**/*.mp3'
-      - '**/*.tflite'
-      - '**/*.task'
-      - 'app/**'
-      - 'gradle/**'
   workflow_dispatch:
 
 permissions:
@@ -36,13 +23,21 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build debug APK
+      - name: Extract project and build APK
         id: build
         shell: bash
         run: |
-          GRADLEW="$(find . -type f -name gradlew -not -path './.git/*' -print -quit)"
+          ARCHIVE="$(find . -type f -iname '*.zip' -not -path './.git/*' -print -quit)"
+          if [ -z "$ARCHIVE" ]; then
+            echo "No project ZIP found in the repository."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/vanishcam-project"
+          unzip -q "$ARCHIVE" -d "$RUNNER_TEMP/vanishcam-project"
+          GRADLEW="$(find "$RUNNER_TEMP/vanishcam-project" -type f -name gradlew -print -quit)"
           if [ -z "$GRADLEW" ]; then
-            echo "No Gradle wrapper found. Upload the extracted Android project files."
+            echo "No Gradle wrapper (gradlew) found inside the ZIP."
+            find "$RUNNER_TEMP/vanishcam-project" -maxdepth 4 -type f | head -80
             exit 1
           fi
           PROJECT_DIR="$(dirname "$GRADLEW")"
